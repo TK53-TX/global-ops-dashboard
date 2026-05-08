@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Global Operations Dashboard</title>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <style>
+    body { margin: 0; background-color: #080F1E; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useMemo } = React;
+    
+    const BIZ_S=7,BIZ_E=18;
+
+    const ALL_REGIONS=[
+      {id:"austin",   name:"Austin",   sub:"Texas, USA",    flag:"🇺🇸",abbr:"CDT", utcOff:-5,  hex:"#60A5FA",lat:30.27, lng:-97.74},
+      {id:"london",   name:"London",   sub:"United Kingdom",flag:"🇬🇧",abbr:"BST", utcOff:1,   hex:"#C084FC",lat:51.51, lng:-0.13},
+      {id:"geneva",   name:"Geneva",   sub:"Switzerland",   flag:"🇨🇭",abbr:"CEST",utcOff:2,   hex:"#F472B6",lat:46.20, lng:6.14},
+      {id:"chennai",  name:"Chennai",  sub:"India",         flag:"🇮🇳",abbr:"IST", utcOff:5.5, hex:"#FBBF24",lat:13.08, lng:80.27},
+      {id:"qingdao",  name:"Qingdao",  sub:"China",         flag:"🇨🇳",abbr:"CST", utcOff:8,   hex:"#34D399",lat:36.07, lng:120.38},
+      {id:"nyc",      name:"New York", sub:"USA",           flag:"🇺🇸",abbr:"EDT", utcOff:-4,  hex:"#38BDF8",lat:40.71, lng:-74.01},
+      {id:"tokyo",    name:"Tokyo",    sub:"Japan",         flag:"🇯🇵",abbr:"JST", utcOff:9,   hex:"#FB7185",lat:35.68, lng:139.69},
+      {id:"sydney",   name:"Sydney",   sub:"Australia",     flag:"🇦🇺",abbr:"AEST",utcOff:10,  hex:"#A3E635",lat:-33.87,lng:151.21},
+      {id:"dubai",    name:"Dubai",    sub:"UAE",           flag:"🇦🇪",abbr:"GST", utcOff:4,   hex:"#FCD34D",lat:25.20, lng:55.27},
+      {id:"singapore",name:"Singapore",sub:"Singapore",     flag:"🇸🇬",abbr:"SGT", utcOff:8,   hex:"#6EE7B7",lat:1.35,  lng:103.82},
+      {id:"paris",    name:"Paris",    sub:"France",        flag:"🇫🇷",abbr:"CEST",utcOff:2,   hex:"#FCA5A5",lat:48.86, lng:2.35},
+    ];
+
+    const HOLIDAYS={
+      austin:   ["2026-01-01","2026-01-19","2026-05-25","2026-07-04","2026-09-07","2026-11-11","2026-11-26","2026-12-25"],
+      london:   ["2026-01-01","2026-04-03","2026-04-06","2026-05-04","2026-05-25","2026-08-31","2026-12-25","2026-12-28"],
+      geneva:   ["2026-01-01","2026-04-03","2026-04-06","2026-05-14","2026-05-25","2026-08-01","2026-12-25","2026-12-26"],
+      chennai:  ["2026-01-26","2026-04-14","2026-08-15","2026-10-02","2026-11-04"],
+      qingdao:  ["2026-01-01","2026-01-28","2026-01-29","2026-01-30","2026-01-31","2026-02-02","2026-02-03","2026-05-01","2026-10-01","2026-10-02","2026-10-03","2026-10-07"],
+      nyc:      ["2026-01-01","2026-01-19","2026-05-25","2026-07-04","2026-09-07","2026-11-11","2026-11-26","2026-12-25"],
+      tokyo:    ["2026-01-01","2026-01-12","2026-02-11","2026-03-20","2026-04-29","2026-05-03","2026-05-04","2026-05-05","2026-07-20","2026-08-11","2026-09-21","2026-10-12","2026-11-03","2026-11-23"],
+      sydney:   ["2026-01-01","2026-01-26","2026-04-03","2026-04-06","2026-04-25","2026-06-08","2026-08-03","2026-12-25","2026-12-28"],
+      dubai:    ["2026-01-01","2026-03-22","2026-03-23","2026-03-30","2026-06-17","2026-06-18","2026-08-11","2026-12-02","2026-12-03"],
+      singapore:["2026-01-01","2026-01-28","2026-04-03","2026-05-01","2026-05-21","2026-06-18","2026-08-09","2026-10-28","2026-12-25"],
+      paris:    ["2026-01-01","2026-04-03","2026-04-06","2026-05-01","2026-05-08","2026-05-14","2026-05-25","2026-07-14","2026-08-15","2026-11-01","2026-11-11","2026-12-25"],
+    };
+
+    const POLYS = [
+      [[-168,71],[-141,70],[-135,58],[-155,55],[-168,60]],
+      [[-125,50],[-95,49],[-68,47],[-52,47],[-60,25],[-84,10],[-90,15],[-97,20],[-105,23],[-117,32],[-124,38]],
+      [[-70,76],[-20,84],[15,81],[25,70],[18,65],[-25,63],[-45,60],[-55,63],[-65,69]],
+      [[-77,8],[-62,12],[-50,5],[-35,-8],[-38,-36],[-50,-52],[-68,-55],[-73,-42],[-80,5]],
+      [[-9,36],[37,36],[38,42],[28,56],[20,68],[15,70],[5,58],[2,52],[-5,44]],
+      [[-5,50],[2,52],[2,57],[-4,59],[-6,55],[-3,52]],
+      [[30,68],[36,50],[45,42],[60,45],[80,50],[100,55],[140,72],[180,72],[180,64],[160,56],[140,48],[128,44],[100,38],[80,37],[60,40],[45,43],[36,50]],
+      [[-18,16],[37,22],[43,12],[50,12],[44,8],[42,-2],[40,-12],[35,-30],[20,-35],[15,-35],[12,-17],[10,0],[5,5],[-5,5],[-17,10]],
+      [[36,22],[55,22],[58,14],[50,10],[44,12],[42,16]],
+      [[68,22],[80,30],[88,28],[92,25],[80,8],[72,8]],
+      [[92,25],[100,20],[110,20],[120,15],[118,0],[105,-5],[100,5],[92,8]],
+      [[80,50],[100,55],[128,44],[128,35],[120,30],[100,20],[92,25],[80,30]],
+      [[130,32],[132,34],[136,36],[141,38],[142,42],[141,45],[138,44],[132,38]],
+      [[114,-22],[136,-12],[140,-15],[150,-20],[154,-28],[150,-38],[138,-40],[128,-36],[116,-30]],
+    ].map(c => ({type:"Feature",geometry:{type:"Polygon",coordinates:[[...c,c[0]]]}}));
+
+    const GEO = {type:"FeatureCollection",features:POLYS};
+    const SPHERE = {type:"Sphere"};
+
+    const REF=new Date(2026,4,7);
+    const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+    const TICKS=[0,3,6,9,12,15,18,21,24];
+    const HC=["#080F1E","#1e3a5f","#1D4ED8","#7C3AED","#DB2777","#16A34A","#059669","#047857"];
+    const DURS=[30,60,90,120];
+
+    const norm=h=>((h%24)+24)%24;
+    const localH=(aH,r)=>norm(aH+r.utcOff+5);
+    const inBiz=lh=>lh>=BIZ_S&&lh<BIZ_E;
+    const tl=t=>t===0||t===24?"12A":t===12?"12P":t<12?`${t}A`:`${t-12}P`;
+    function bizSegs(r){const s=norm(BIZ_S+(-5-r.utcOff)),e=norm(BIZ_E+(-5-r.utcOff));return s<e?[[s,e]]:[[0,e],[s,24]];}
+    function fmt(h){const n=norm(h),hr=Math.floor(n),mn=Math.round((n-hr)*60);return `${hr%12||12}:${mn.toString().padStart(2,"0")} ${hr>=12?"PM":"AM"}`;}
+    function wkDates(off){const m=new Date(REF);m.setDate(REF.getDate()-3+off*7);return Array.from({length:7},(_,i)=>{const d=new Date(m);d.setDate(m.getDate()+i);return d;});}
+    function dStr(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}
+    function isHol(rid,date){return (HOLIDAYS[rid]||[]).includes(dStr(date));}
+    function isWknd(di){return di===5||di===6;}
+
+    function AnalogClock({hour,color,size=44}){
+      const n=norm(hour),hr=Math.floor(n),mn=Math.round((n-hr)*60),r=size/2;
+      const hand=(a,l,w,c)=>{const rad=(a-90)*Math.PI/180;return <line x1={r} y1={r} x2={+(r+Math.cos(rad)*l).toFixed(1)} y2={+(r+Math.sin(rad)*l).toFixed(1)} stroke={c} strokeWidth={w} strokeLinecap="round"/>;};
+      const ticks=[0,30,60,90,120,150,180,210,240,270,300,330].map(a=>{const rad=(a-90)*Math.PI/180;return <line key={a} x1={+(r+Math.cos(rad)*(r-4)).toFixed(1)} y1={+(r+Math.sin(rad)*(r-4)).toFixed(1)} x2={+(r+Math.cos(rad)*(r-1.5)).toFixed(1)} y2={+(r+Math.sin(rad)*(r-1.5)).toFixed(1)} stroke={color+"55"} strokeWidth="1"/>;});
+      return <svg width={size} height={size} style={{flexShrink:0}}><circle cx={r} cy={r} r={r-1} fill="#080F1E" stroke={color} strokeWidth="1.5"/>{ticks}{hand(((hr%12)/12+(mn/720))*360,r*.5,2,color)}{hand((mn/60)*360,r*.72,1.5,"#F8FAFC")}<circle cx={r} cy={r} r="2.5" fill={color}/></svg>;
+    }
+
+    function WorldMap({regions,aHour}){
+      const W=960,H=500;
+      const proj=useMemo(()=>d3.geoNaturalEarth1().scale(153).translate([W/2,H/2]),[]);
+      const path=useMemo(()=>d3.geoPath().projection(proj),[proj]);
+      const grat=useMemo(()=>d3.geoGraticule()(),[]);
+      const austin=regions.find(r=>r.id==="austin")||regions[0];
+
+      return (
+        <div style={{background:"#060D1A",borderRadius:"12px",border:"1px solid #1A2744",overflow:"hidden",marginBottom:"12px"}}>
+          <svg width="100%" viewBox="0 55 960 400" preserveAspectRatio="xMidYMid meet" style={{display:"block"}}>
+            <defs>
+              <clipPath id="world-clip"><path d={path(SPHERE)||""}/></clipPath>
+            </defs>
+            <path d={path(SPHERE)||""} fill="#0B1525"/>
+            <path d={path(grat)||""} fill="none" stroke="#0F1A2E" strokeWidth="0.6" clipPath="url(#world-clip)"/>
+            <path d={path({type:"Feature",geometry:{type:"LineString",coordinates:[[-180,0],[180,0]]}})||""} fill="none" stroke="#1A2744" strokeWidth="1" strokeDasharray="6,4" clipPath="url(#world-clip)"/>
+            {GEO.features.map((f,i)=><path key={i} d={path(f)||""} fill="#1E2E47" stroke="#2A3F5F" strokeWidth="0.8" clipPath="url(#world-clip)"/>)}
+            <path d={path(SPHERE)||""} fill="none" stroke="#1A2744" strokeWidth="1"/>
+            {austin&&regions.filter(r=>r.id!==austin.id).map(r=>{
+              const line={type:"Feature",geometry:{type:"LineString",coordinates:[[austin.lng,austin.lat],[r.lng,r.lat]]}};
+              return <path key={r.id} d={path(line)||""} fill="none" stroke={r.hex+"50"} strokeWidth="1.2" strokeDasharray="5,5" clipPath="url(#world-clip)"/>;
+            })}
+            {regions.map(r=>{
+              const pt=proj([r.lng,r.lat]);
+              if(!pt)return null;
+              const [x,y]=pt;
+              const open=inBiz(localH(aHour,r));
+              const dc=open?"#4ADE80":"#F87171";
+              return (
+                <g key={r.id}>
+                  <circle cx={x} cy={y} r={11} fill={r.hex+"25"} stroke={r.hex} strokeWidth="2"/>
+                  <circle cx={x} cy={y} r={4.5} fill={dc} style={{filter:`drop-shadow(0 0 4px ${dc})`}}/>
+                  <text x={x} y={y-14} textAnchor="middle" fontSize="11" fill={r.hex} fontWeight="800" fontFamily="system-ui"
+                    style={{textShadow:"0 0 6px #000,0 1px 3px #000"}}>{r.name}</text>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+      );
+    }
+
+    function RegionRow({r,aHour,dim,hol}){
+      const lh=localH(aHour,r),open=inBiz(lh)&&!dim,mc=open?"#4ADE80":"#F87171";
+      const sc=dim?"#475569":open?"#4ADE80":"#EF4444";
+      const st=dim?(hol?"● HOLIDAY":"● WEEKEND"):open?"● OPEN":"● CLOSED";
+      return (
+        <div style={{background:"#0F1929",borderRadius:"12px",padding:"11px 15px",border:`1px solid ${open?r.hex+"55":"#1A2744"}`,opacity:dim?0.4:1,marginBottom:"8px",transition:"all .3s"}}>
+          <div style={{display:"flex",alignItems:"center",gap:"10px",marginBottom:"7px"}}>
+            <AnalogClock hour={lh} color={r.hex} size={44}/>
+            <div style={{flex:1}}>
+              <div style={{display:"flex",alignItems:"center",gap:"6px",flexWrap:"wrap"}}>
+                <span style={{fontSize:"17px",lineHeight:1}}>{r.flag}</span>
+                <span style={{fontWeight:"700",fontSize:"13px",color:"#F1F5F9"}}>{r.name}</span>
+                {hol&&<span style={{fontSize:"9px",background:"#7C3AED22",color:"#C084FC",border:"1px solid #7C3AED55",borderRadius:"4px",padding:"1px 5px"}}>🎉 Holiday</span>}
+                {dim&&!hol&&<span style={{fontSize:"9px",background:"#1E293B",color:"#64748B",border:"1px solid #334155",borderRadius:"4px",padding:"1px 5px"}}>Weekend</span>}
+              </div>
+              <div style={{fontSize:"10px",color:"#475569",marginTop:"1px"}}>{r.sub} · {r.abbr} · UTC{r.utcOff>=0?"+":""}{r.utcOff}</div>
+            </div>
+            <div style={{textAlign:"right"}}>
+              <div style={{fontSize:"19px",fontWeight:"700",color:r.hex,fontVariantNumeric:"tabular-nums",lineHeight:1}}>{fmt(lh)}</div>
+              <div style={{fontSize:"10px",fontWeight:"700",color:sc,marginTop:"2px"}}>{st}</div>
+            </div>
+          </div>
+          <div style={{position:"relative",height:"16px",background:"#080F1E",borderRadius:"4px",overflow:"hidden"}}>
+            {bizSegs(r).map(([s,e],i)=><div key={i} style={{position:"absolute",left:`${(s/24)*100}%`,width:`${((e-s)/24)*100}%`,top:0,bottom:0,background:r.hex+"35",borderLeft:`2px solid ${r.hex}77`,borderRight:`2px solid ${r.hex}77`}}/>)}
+            <div style={{position:"absolute",left:`${(aHour/24)*100}%`,top:0,bottom:0,width:"2px",background:mc,boxShadow:`0 0 5px ${mc}77`,transition:"left .08s",pointerEvents:"none"} }/>
+          </div>
+          <div style={{display:"flex",justifyContent:"space-between",marginTop:"2px"}}>{TICKS.map((t,i)=><span key={i} style={{fontSize:"8px",color:"#1E2D40"}}>{tl(t)}</span>)}</div>
+        </div>
+      );
+    }
+
+    const NAV={background:"#1E293B",border:"1px solid #334155",color:"#94A3B8",width:"28px",height:"28px",borderRadius:"6px",cursor:"pointer",fontSize:"16px",padding:0,flexShrink:0,lineHeight:"28px",textAlign:"center"};
+
+    function App(){
+      const [aHour,setAHour]=useState(9);
+      const [weekOff,setWeekOff]=useState(0);
+      const [dayIdx,setDayIdx]=useState(3);
+      const [wkndOn,setWknd]=useState(true);
+      const [duration,setDuration]=useState(60);
+      const [best,setBest]=useState(null);
+      const [finding,setFinding]=useState(false);
+      const [activeIds,setActiveIds]=useState(new Set(["austin","london","geneva","chennai","qingdao"]));
+      const [showAdd,setShowAdd]=useState(false);
+
+      const wd=useMemo(()=>wkDates(weekOff),[weekOff]);
+      const selDate=wd[dayIdx];
+      const dayWknd=isWknd(dayIdx);
+
+      const activeRegions=useMemo(()=>ALL_REGIONS.filter(r=>activeIds.has(r.id)),[activeIds]);
+
+      const rState=useMemo(()=>Object.fromEntries(activeRegions.map(r=>{
+        const hol=isHol(r.id,selDate),dim=hol||(wkndOn&&dayWknd);return [r.id,{dim,hol}];
+      })),[activeRegions,selDate,wkndOn,dayWknd]);
+
+      const heatmap=useMemo(()=>Array.from({length:48},(_,i)=>{
+        const h=i*.5;return activeRegions.filter(r=>!rState[r.id]?.dim&&inBiz(localH(h,r))).length;
+      }),[activeRegions,rState]);
+
+      const totalAvail=activeRegions.filter(r=>!rState[r.id]?.dim).length;
+      const openCnt=activeRegions.filter(r=>!rState[r.id]?.dim&&inBiz(localH(aHour,r))).length;
+      const sc=totalAvail===0?"#475569":openCnt===0?"#EF4444":openCnt>=totalAvail?"#4ADE80":openCnt>=totalAvail/2?"#60A5FA":"#FBBF24";
+
+      function findBest(){
+        if(!totalAvail||finding)return;
+        setFinding(true);
+        setTimeout(()=>{
+          const steps=Math.ceil(duration/30);
+          let bc=-1,bs=0;
+          for(let i=0;i<=heatmap.length-steps;i++){const mn=Math.min(...heatmap.slice(i,i+steps));if(mn>bc){bc=mn;bs=i;}}
+          const mid=(bs+Math.floor(steps/2))*.5;
+          const openR=activeRegions.filter(r=>!rState[r.id]?.dim&&inBiz(localH(mid,r)));
+          setAHour(mid);setBest({hour:mid,count:bc,ws:bs*.5,we:(bs+steps)*.5,openR});setFinding(false);
+        },400);
+      }
+
+      function togRegion(id){
+        setActiveIds(p=>{const n=new Set(p);if(n.has(id)){if(n.size>1)n.delete(id);}else n.add(id);return n;});setBest(null);
+      }
+
+      return (
+        <div style={{background:"#080F1E",minHeight:"100vh",padding:"16px",fontFamily:"'Inter',system-ui,sans-serif",color:"#E2E8F0"}}>
+        <div style={{maxWidth:"680px",margin:"0 auto"}}>
+          <div style={{textAlign:"center",marginBottom:"13px"}}>
+            <h1 style={{fontSize:"18px",fontWeight:"800",color:"#F8FAFC",margin:0}}>🌐 Global Operations Dashboard</h1>
+            <p style={{fontSize:"10px",color:"#475569",margin:"4px 0 0"}}>Business hours 07:00–18:00 local · X-axis = Austin CDT</p>
+          </div>
+
+          <div style={{background:"#0F1929",border:"1px solid #1A2744",borderRadius:"14px",padding:"13px 15px",marginBottom:"12px"}}>
+            <div style={{marginBottom:"10px"}}>
+              <div style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"7px"}}>
+                <button onClick={()=>setWeekOff(w=>w-1)} style={NAV}>‹</button>
+                <span style={{flex:1,textAlign:"center",fontSize:"11px",color:"#64748B",fontWeight:"600"}}>
+                  {wd[0].toLocaleDateString("en-US",{month:"short",day:"numeric"})} – {wd[6].toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}
+                </span>
+                <button onClick={()=>setWeekOff(w=>w+1)} style={NAV}>›</button>
+              </div>
+              <div style={{display:"flex",gap:"4px"}}>
+                {DAYS.map((d,i)=>{
+                  const dt=wd[i],sel=dayIdx===i,wk=isWknd(i),hol=activeRegions.some(r=>isHol(r.id,dt));
+                  return <button key={d} onClick={()=>{setDayIdx(i);setBest(null);}} style={{flex:1,padding:"5px 0",borderRadius:"7px",border:"none",cursor:"pointer",position:"relative",background:sel?"#1D4ED8":wk?"#0F172A":"#1E2D40",color:sel?"#F8FAFC":wk?"#475569":"#94A3B8",fontSize:"11px",fontWeight:sel?700:500}}>
+                    <div>{d}</div><div style={{fontSize:"9px",opacity:.7}}>{dt.getDate()}</div>
+                    {hol&&<div style={{position:"absolute",top:"2px",right:"3px",width:"4px",height:"4px",borderRadius:"50%",background:"#A78BFA"}}/>}
+                  </button>;
+                })}
+              </div>
+            </div>
+            <div style={{display:"flex",gap:"7px",alignItems:"center",flexWrap:"wrap"}}>
+              <button onClick={()=>setWknd(v=>!v)} style={{padding:"5px 11px",borderRadius:"7px",fontSize:"11px",fontWeight:"600",cursor:"pointer",whiteSpace:"nowrap",background:wkndOn?"#1E3A5F":"#1E293B",color:wkndOn?"#60A5FA":"#475569",border:`1px solid ${wkndOn?"#1D4ED8":"#334155"}`}}>
+                📅 Weekend {wkndOn?"ON":"OFF"}
+              </button>
+              <div style={{display:"flex",gap:"3px"}}>
+                {DURS.map(d=><button key={d} onClick={()=>setDuration(d)} style={{padding:"5px 9px",borderRadius:"7px",fontSize:"11px",fontWeight:"600",cursor:"pointer",background:duration===d?"#1D4ED8":"#1E293B",color:duration===d?"#F8FAFC":"#64748B",border:`1px solid ${duration===d?"#2563EB":"#334155"}`}}>{d}m</button>)}
+              </div>
+              <button onClick={findBest} disabled={finding||!totalAvail} style={{marginLeft:"auto",padding:"6px 14px",borderRadius:"8px",fontSize:"12px",fontWeight:"700",border:"none",cursor:finding?"default":"pointer",whiteSpace:"nowrap",background:finding||!totalAvail?"#1E293B":"linear-gradient(135deg,#1D4ED8,#7C3AED)",color:finding||!totalAvail?"#64748B":"#F8FAFC",boxShadow:finding||!totalAvail?"none":"0 0 10px #7C3AED44"}}>
+                {finding?"⏳ Searching...":"✦ Find Best Time"}
+              </button>
+            </div>
+          </div>
+
+          {best&&(
+            <div style={{background:"linear-gradient(135deg,#0C1A3A,#1A0C2E)",border:"1px solid #7C3AED88",borderRadius:"12px",padding:"12px 15px",marginBottom:"12px"}}>
+              <div style={{fontSize:"10px",color:"#A78BFA",fontWeight:"700",letterSpacing:".1em",textTransform:"uppercase",marginBottom:"4px"}}>✦ Best {duration}min Slot</div>
+              <div style={{fontSize:"17px",fontWeight:"800",color:"#F8FAFC",marginBottom:"3px"}}>{fmt(best.ws)} – {fmt(best.we)}<span style={{fontSize:"11px",color:"#94A3B8",fontWeight:"500",marginLeft:"7px"}}>Austin CDT</span></div>
+              <div style={{fontSize:"11px",color:"#94A3B8",marginBottom:"7px"}}>{best.count} of {totalAvail} available open</div>
+              <div style={{display:"flex",gap:"5px",flexWrap:"wrap"}}>
+                {best.openR.map(r=><div key={r.id} style={{padding:"3px 8px",borderRadius:"5px",fontSize:"10px",fontWeight:"700",background:r.hex+"22",border:`1px solid ${r.hex}55`,color:r.hex}}>{r.flag} {fmt(localH(best.hour,r))} {r.abbr}</div>)}
+              </div>
+            </div>
+          )}
+
+          <div style={{background:"#0F1929",border:"1px solid #1E3A5F",borderRadius:"14px",padding:"13px 17px",marginBottom:"12px"}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"9px"}}>
+              <div>
+                <div style={{fontSize:"10px",color:"#64748B",fontWeight:"700",letterSpacing:".1em",textTransform:"uppercase"}}>Austin · CDT · UTC−5</div>
+                <div style={{fontSize:"26px",fontWeight:"800",color:"#60A5FA",lineHeight:1,fontVariantNumeric:"tabular-nums",marginTop:"2px"}}>{fmt(aHour)}</div>
+              </div>
+              <div style={{padding:"5px 13px",borderRadius:"999px",fontSize:"12px",fontWeight:"700",background:"#0F172A",color:sc,border:`1px solid ${sc}44`}}>{openCnt}/{totalAvail} OPEN</div>
+            </div>
+            <input type="range" min={0} max={23.5} step={0.5} value={aHour} onChange={e=>{setAHour(Number(e.target.value));setBest(null);}} style={{width:"100%",accentColor:"#60A5FA",cursor:"pointer",display:"block"}}/>
+            <div style={{display:"flex",justifyContent:"space-between",marginTop:"2px"}}>{TICKS.map((t,i)=><span key={i} style={{fontSize:"9px",color:"#334155"}}>{tl(t)}</span>)}</div>
+          </div>
+
+          <div style={{background:"#0F1929",border:"1px solid #1A2744",borderRadius:"12px",padding:"11px 15px",marginBottom:"12px"}}>
+            <div style={{fontSize:"10px",color:"#64748B",fontWeight:"700",letterSpacing:".1em",textTransform:"uppercase",marginBottom:"7px"}}>Coverage Heatmap</div>
+            <div style={{position:"relative",height:"22px",background:"#080F1E",borderRadius:"5px",overflow:"hidden",display:"flex"}}>
+              {heatmap.map((c,i)=><div key={i} style={{flex:"0 0 calc(100%/48)",background:HC[Math.min(c,7)]}}/>)}
+              <div style={{position:"absolute",left:`${(aHour/24)*100}%`,top:0,bottom:0,width:"2px",background:"#F8FAFC",boxShadow:"0 0 6px #F8FAFC66",transition:"left .08s",pointerEvents:"none"}}/>
+            </div>
+            <div style={{display:"flex",justifyContent:"space-between",marginTop:"3px"}}>{TICKS.map((t,i)=><span key={i} style={{fontSize:"9px",color:"#1E2D40"}}>{tl(t)}</span>)}</div>
+          </div>
+
+          <div>
+            {activeRegions.map(r=>{const {dim,hol}=rState[r.id]||{};return <RegionRow key={r.id} r={r} aHour={aHour} dim={!!dim} hol={!!hol}/>;}) }
+          </div>
+
+          <div style={{background:"#0F1929",border:"1px solid #1A2744",borderRadius:"12px",overflow:"hidden",marginBottom:"14px"}}>
+            <button onClick={()=>setShowAdd(v=>!v)} style={{width:"100%",padding:"10px 15px",background:"none",border:"none",cursor:"pointer",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+              <span style={{fontSize:"11px",color:"#64748B",fontWeight:"700",letterSpacing:".1em",textTransform:"uppercase"}}>＋ Manage Regions ({activeIds.size} active)</span>
+              <span style={{color:"#475569",fontSize:"13px"}}>{showAdd?"▲":"▼"}</span>
+            </button>
+            {showAdd&&<div style={{padding:"0 15px 13px",display:"flex",gap:"6px",flexWrap:"wrap"}}>
+              {ALL_REGIONS.map(r=>{const on=activeIds.has(r.id);return <button key={r.id} onClick={()=>togRegion(r.id)} style={{padding:"4px 10px",borderRadius:"7px",fontSize:"11px",fontWeight:"600",cursor:"pointer",background:on?r.hex+"22":"#1E293B",color:on?r.hex:"#475569",border:`1px solid ${on?r.hex+"55":"#334155"}`}}>{r.flag} {r.name}</button>;})}
+            </div>}
+          </div>
+
+          <div style={{textAlign:"center",fontSize:"10px",color:"#1E2D40"}}>CDT UTC−5 · BST UTC+1 · CEST UTC+2 · IST UTC+5:30 · CST UTC+8 · May 2026</div>
+        </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
