@@ -12,20 +12,20 @@
       background: transparent;
       border: 1px solid #1E3A5F;
       color: #F8FAFC;
-      font-size: 11px;
+      font-size: 16px;
       font-weight: 700;
       letter-spacing: .08em;
       text-transform: uppercase;
       cursor: pointer;
-      padding: 4px 22px 4px 8px;
+      padding: 7px 28px 7px 12px;
       font-family: inherit;
       appearance: none;
       -webkit-appearance: none;
       border-radius: 6px;
       background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%2360A5FA' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'/%3e%3c/svg%3e");
       background-repeat: no-repeat;
-      background-position: right 6px center;
-      background-size: 10px;
+      background-position: right 8px center;
+      background-size: 12px;
       transition: all .2s;
     }
     select.anchor-select:hover { border-color: #1D4ED8; background-color: #0C1A3A; }
@@ -34,8 +34,9 @@
       color: #E2E8F0;
       text-transform: none;
       letter-spacing: normal;
-      font-size: 13px;
+      font-size: 17px;
       font-weight: 500;
+      padding: 8px 12px;
     }
   </style>
 </head>
@@ -161,6 +162,16 @@ const ALL_REGIONS = [{
   hex: "#FCA5A5",
   lat: 48.86,
   lng: 2.35
+}, {
+  id: "kualalumpur",
+  name: "Kuala Lumpur",
+  sub: "Malaysia",
+  flag: "🇲🇾",
+  abbr: "MYT",
+  utcOff: 8,
+  hex: "#F59E0B",
+  lat: 3.14,
+  lng: 101.69
 }];
 const HOLIDAYS = {
   austin: ["2026-01-01", "2026-01-19", "2026-05-25", "2026-07-04", "2026-09-07", "2026-11-11", "2026-11-26", "2026-12-25"],
@@ -173,7 +184,8 @@ const HOLIDAYS = {
   sydney: ["2026-01-01", "2026-01-26", "2026-04-03", "2026-04-06", "2026-04-25", "2026-06-08", "2026-08-03", "2026-12-25", "2026-12-28"],
   dubai: ["2026-01-01", "2026-03-22", "2026-03-23", "2026-03-30", "2026-06-17", "2026-06-18", "2026-08-11", "2026-12-02", "2026-12-03"],
   singapore: ["2026-01-01", "2026-01-28", "2026-04-03", "2026-05-01", "2026-05-21", "2026-06-18", "2026-08-09", "2026-10-28", "2026-12-25"],
-  paris: ["2026-01-01", "2026-04-03", "2026-04-06", "2026-05-01", "2026-05-08", "2026-05-14", "2026-05-25", "2026-07-14", "2026-08-15", "2026-11-01", "2026-11-11", "2026-12-25"]
+  paris: ["2026-01-01", "2026-04-03", "2026-04-06", "2026-05-01", "2026-05-08", "2026-05-14", "2026-05-25", "2026-07-14", "2026-08-15", "2026-11-01", "2026-11-11", "2026-12-25"],
+  kualalumpur: ["2026-01-01", "2026-01-28", "2026-01-29", "2026-02-17", "2026-03-21", "2026-04-03", "2026-05-01", "2026-05-31", "2026-05-27", "2026-06-01", "2026-08-31", "2026-09-16", "2026-11-08", "2026-12-25"]
 };
 const REF = new Date(2026, 4, 7);
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -194,6 +206,14 @@ function fmt(h) {
     hr = Math.floor(n),
     mn = Math.round((n - hr) * 60);
   return `${hr % 12 || 12}:${mn.toString().padStart(2, "0")} ${hr >= 12 ? "PM" : "AM"}`;
+}
+function fmtSec(h) {
+  const n = norm(h),
+    hr = Math.floor(n),
+    mf = (n - hr) * 60,
+    mn = Math.floor(mf),
+    sc = Math.floor((mf - mn) * 60);
+  return `${hr % 12 || 12}:${mn.toString().padStart(2, "0")}:${sc.toString().padStart(2, "0")} ${hr >= 12 ? "PM" : "AM"}`;
 }
 function wkDates(off) {
   const m = new Date(REF);
@@ -218,7 +238,7 @@ function isWknd(di) {
 function AnalogClock({
   hour,
   color,
-  size = 44
+  size = 56
 }) {
   const n = norm(hour),
     hr = Math.floor(n),
@@ -278,15 +298,20 @@ function RegionRow({
   const lh = localH(aHour, r, anchor),
     open = inBiz(lh) && !dim,
     mc = open ? "#4ADE80" : "#F87171";
-  const sc = dim ? "#475569" : open ? "#4ADE80" : "#EF4444";
+  const sc = hol ? "#22D3EE" : dim ? "#475569" : open ? "#4ADE80" : "#EF4444";
   const st = dim ? hol ? "● HOLIDAY" : "● WEEKEND" : open ? "● OPEN" : "● CLOSED";
+  const rowBg = hol ? "#0A1A24" : "#0F1929";
+  const rowBorder = hol ? "#22D3EE" : open ? r.hex + "55" : "#1A2744";
+  const rowShadow = hol ? "0 0 16px #22D3EE55, inset 0 0 0 1px #22D3EE33" : "none";
+  const rowOpacity = hol ? 1 : dim ? 0.4 : 1;
   return /*#__PURE__*/React.createElement("div", {
     style: {
-      background: "#0F1929",
+      background: rowBg,
       borderRadius: "12px",
       padding: "11px 15px",
-      border: `1px solid ${open ? r.hex + "55" : "#1A2744"}`,
-      opacity: dim ? 0.4 : 1,
+      border: `2px solid ${rowBorder}`,
+      boxShadow: rowShadow,
+      opacity: rowOpacity,
       marginBottom: "8px",
       transition: "all .3s"
     }
@@ -300,7 +325,7 @@ function RegionRow({
   }, /*#__PURE__*/React.createElement(AnalogClock, {
     hour: lh,
     color: r.hex,
-    size: 44
+    size: 56
   }), /*#__PURE__*/React.createElement("div", {
     style: {
       flex: 1
@@ -314,27 +339,30 @@ function RegionRow({
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: {
-      fontSize: "17px",
+      fontSize: "22px",
       lineHeight: 1
     }
   }, r.flag), /*#__PURE__*/React.createElement("span", {
     style: {
       fontWeight: "700",
-      fontSize: "13px",
+      fontSize: "17px",
       color: "#F1F5F9"
     }
   }, r.name), hol && /*#__PURE__*/React.createElement("span", {
     style: {
-      fontSize: "9px",
-      background: "#7C3AED22",
-      color: "#C084FC",
-      border: "1px solid #7C3AED55",
-      borderRadius: "4px",
-      padding: "1px 5px"
+      fontSize: "13px",
+      fontWeight: "800",
+      background: "#22D3EE",
+      color: "#062028",
+      border: "1px solid #67E8F9",
+      borderRadius: "5px",
+      padding: "3px 9px",
+      letterSpacing: ".04em",
+      boxShadow: "0 0 10px #22D3EEAA"
     }
-  }, "\uD83C\uDF89 Holiday"), dim && !hol && /*#__PURE__*/React.createElement("span", {
+  }, "\uD83C\uDF89 HOLIDAY"), dim && !hol && /*#__PURE__*/React.createElement("span", {
     style: {
-      fontSize: "9px",
+      fontSize: "12px",
       background: "#1E293B",
       color: "#64748B",
       border: "1px solid #334155",
@@ -343,9 +371,10 @@ function RegionRow({
     }
   }, "Weekend")), /*#__PURE__*/React.createElement("div", {
     style: {
-      fontSize: "10px",
-      color: "#475569",
-      marginTop: "1px"
+      fontSize: "13px",
+      color: hol ? "#67E8F9" : "#94A3B8",
+      marginTop: "1px",
+      fontWeight: "500"
     }
   }, r.sub, " \xB7 ", r.abbr, " \xB7 UTC", r.utcOff >= 0 ? "+" : "", r.utcOff)), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -353,15 +382,16 @@ function RegionRow({
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      fontSize: "19px",
+      fontSize: "25px",
       fontWeight: "700",
-      color: r.hex,
+      color: hol ? "#22D3EE" : r.hex,
       fontVariantNumeric: "tabular-nums",
-      lineHeight: 1
+      lineHeight: 1,
+      textShadow: hol ? "0 0 12px #22D3EE88" : "none"
     }
   }, fmt(lh)), /*#__PURE__*/React.createElement("div", {
     style: {
-      fontSize: "10px",
+      fontSize: "13px",
       fontWeight: "700",
       color: sc,
       marginTop: "2px"
@@ -407,8 +437,9 @@ function RegionRow({
   }, TICKS.map((t, i) => /*#__PURE__*/React.createElement("span", {
     key: i,
     style: {
-      fontSize: "8px",
-      color: "#1E2D40"
+      fontSize: "11px",
+      color: "#64748B",
+      fontWeight: "600"
     }
   }, tl(t)))));
 }
@@ -420,7 +451,7 @@ const NAV = {
   height: "28px",
   borderRadius: "6px",
   cursor: "pointer",
-  fontSize: "16px",
+  fontSize: "21px",
   padding: 0,
   flexShrink: 0,
   lineHeight: "28px",
@@ -437,10 +468,29 @@ function App() {
   const [anchorId, setAnchorId] = useState("austin");
   const [activeIds, setActiveIds] = useState(new Set(["austin", "london", "geneva", "chennai", "qingdao"]));
   const [showAdd, setShowAdd] = useState(false);
+  const [liveMode, setLiveMode] = useState(false);
   const anchor = useMemo(() => ALL_REGIONS.find(r => r.id === anchorId) || ALL_REGIONS[0], [anchorId]);
   useEffect(() => {
     setActiveIds(prev => prev.has(anchorId) ? prev : new Set([...prev, anchorId]));
   }, [anchorId]);
+  useEffect(() => {
+    if (!liveMode) return;
+    const update = () => {
+      const now = new Date();
+      const liveH = norm(now.getUTCHours() + now.getUTCMinutes() / 60 + now.getUTCSeconds() / 3600 + anchor.utcOff);
+      setAHour(liveH);
+      const anchorMs = now.getTime() + anchor.utcOff * 3600000;
+      const ad = new Date(anchorMs);
+      const liveUTC = Date.UTC(ad.getUTCFullYear(), ad.getUTCMonth(), ad.getUTCDate());
+      const refUTC = Date.UTC(REF.getFullYear(), REF.getMonth(), REF.getDate());
+      const diff = Math.round((liveUTC - refUTC) / 86400000) + 3;
+      setWeekOff(Math.floor(diff / 7));
+      setDayIdx((diff % 7 + 7) % 7);
+    };
+    update();
+    const id = setInterval(update, 1000);
+    return () => clearInterval(id);
+  }, [liveMode, anchor]);
   const wd = useMemo(() => wkDates(weekOff), [weekOff]);
   const selDate = wd[dayIdx];
   const dayWknd = isWknd(dayIdx);
@@ -464,6 +514,7 @@ function App() {
   const sc = totalAvail === 0 ? "#475569" : openCnt === 0 ? "#EF4444" : openCnt >= totalAvail ? "#4ADE80" : openCnt >= totalAvail / 2 ? "#60A5FA" : "#FBBF24";
   function findBest() {
     if (!totalAvail || finding) return;
+    setLiveMode(false);
     setFinding(true);
     setTimeout(() => {
       const steps = Math.ceil(duration / 30);
@@ -511,26 +562,51 @@ function App() {
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      maxWidth: "680px",
+      maxWidth: "1300px",
       margin: "0 auto"
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
+      display: "flex",
+      justifyContent: "flex-end",
+      marginBottom: "6px"
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: "11px",
+      color: "#94A3B8",
+      fontWeight: "600",
+      letterSpacing: ".15em",
+      textTransform: "uppercase",
+      border: "1px solid #334155",
+      borderRadius: "5px",
+      padding: "4px 11px",
+      background: "#0F1929"
+    }
+  }, "Designed by ", /*#__PURE__*/React.createElement("span", {
+    style: {
+      color: "#E2E8F0",
+      fontWeight: "800"
+    }
+  }, "TK Beghdadi"))), /*#__PURE__*/React.createElement("div", {
+    style: {
       textAlign: "center",
-      marginBottom: "13px"
+      marginBottom: "18px"
     }
   }, /*#__PURE__*/React.createElement("h1", {
     style: {
-      fontSize: "18px",
+      fontSize: "38px",
       fontWeight: "800",
       color: "#F8FAFC",
-      margin: 0
+      margin: 0,
+      letterSpacing: "-.01em"
     }
-  }, "\uD83C\uDF10 Global Operations Dashboard"), /*#__PURE__*/React.createElement("p", {
+  }, "\uD83C\uDF10 Time Zones Assistant"), /*#__PURE__*/React.createElement("p", {
     style: {
-      fontSize: "10px",
-      color: "#475569",
-      margin: "4px 0 0"
+      fontSize: "14px",
+      color: "#94A3B8",
+      margin: "6px 0 0",
+      fontWeight: "500"
     }
   }, "Business hours 07:00\u201318:00 local \xB7 X-axis = ", anchor.name, " ", anchor.abbr)), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -552,15 +628,18 @@ function App() {
       marginBottom: "7px"
     }
   }, /*#__PURE__*/React.createElement("button", {
-    onClick: () => setWeekOff(w => w - 1),
+    onClick: () => {
+      setLiveMode(false);
+      setWeekOff(w => w - 1);
+    },
     style: NAV
   }, "\u2039"), /*#__PURE__*/React.createElement("span", {
     style: {
       flex: 1,
       textAlign: "center",
-      fontSize: "11px",
-      color: "#64748B",
-      fontWeight: "600"
+      fontSize: "14px",
+      color: "#CBD5E1",
+      fontWeight: "700"
     }
   }, wd[0].toLocaleDateString("en-US", {
     month: "short",
@@ -570,7 +649,10 @@ function App() {
     day: "numeric",
     year: "numeric"
   })), /*#__PURE__*/React.createElement("button", {
-    onClick: () => setWeekOff(w => w + 1),
+    onClick: () => {
+      setLiveMode(false);
+      setWeekOff(w => w + 1);
+    },
     style: NAV
   }, "\u203A")), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -585,6 +667,7 @@ function App() {
     return /*#__PURE__*/React.createElement("button", {
       key: d,
       onClick: () => {
+        setLiveMode(false);
         setDayIdx(i);
         setBest(null);
       },
@@ -596,13 +679,13 @@ function App() {
         cursor: "pointer",
         position: "relative",
         background: sel ? "#1D4ED8" : wk ? "#0F172A" : "#1E2D40",
-        color: sel ? "#F8FAFC" : wk ? "#475569" : "#94A3B8",
-        fontSize: "11px",
+        color: sel ? "#F8FAFC" : wk ? "#94A3B8" : "#CBD5E1",
+        fontSize: "14px",
         fontWeight: sel ? 700 : 500
       }
     }, /*#__PURE__*/React.createElement("div", null, d), /*#__PURE__*/React.createElement("div", {
       style: {
-        fontSize: "9px",
+        fontSize: "12px",
         opacity: .7
       }
     }, dt.getDate()), hol && /*#__PURE__*/React.createElement("div", {
@@ -628,12 +711,12 @@ function App() {
     style: {
       padding: "5px 11px",
       borderRadius: "7px",
-      fontSize: "11px",
+      fontSize: "14px",
       fontWeight: "600",
       cursor: "pointer",
       whiteSpace: "nowrap",
       background: wkndOn ? "#1E3A5F" : "#1E293B",
-      color: wkndOn ? "#60A5FA" : "#475569",
+      color: wkndOn ? "#60A5FA" : "#94A3B8",
       border: `1px solid ${wkndOn ? "#1D4ED8" : "#334155"}`
     }
   }, "\uD83D\uDCC5 Weekend ", wkndOn ? "ON" : "OFF"), /*#__PURE__*/React.createElement("div", {
@@ -647,11 +730,11 @@ function App() {
     style: {
       padding: "5px 9px",
       borderRadius: "7px",
-      fontSize: "11px",
+      fontSize: "14px",
       fontWeight: "600",
       cursor: "pointer",
       background: duration === d ? "#1D4ED8" : "#1E293B",
-      color: duration === d ? "#F8FAFC" : "#64748B",
+      color: duration === d ? "#F8FAFC" : "#CBD5E1",
       border: `1px solid ${duration === d ? "#2563EB" : "#334155"}`
     }
   }, d, "m"))), /*#__PURE__*/React.createElement("button", {
@@ -661,7 +744,7 @@ function App() {
       marginLeft: "auto",
       padding: "6px 14px",
       borderRadius: "8px",
-      fontSize: "12px",
+      fontSize: "16px",
       fontWeight: "700",
       border: "none",
       cursor: finding ? "default" : "pointer",
@@ -680,7 +763,7 @@ function App() {
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      fontSize: "10px",
+      fontSize: "13px",
       color: "#A78BFA",
       fontWeight: "700",
       letterSpacing: ".1em",
@@ -689,21 +772,21 @@ function App() {
     }
   }, "\u2726 Best ", duration, "min Slot"), /*#__PURE__*/React.createElement("div", {
     style: {
-      fontSize: "17px",
+      fontSize: "22px",
       fontWeight: "800",
       color: "#F8FAFC",
       marginBottom: "3px"
     }
   }, fmt(best.ws), " \u2013 ", fmt(best.we), /*#__PURE__*/React.createElement("span", {
     style: {
-      fontSize: "11px",
+      fontSize: "14px",
       color: "#94A3B8",
       fontWeight: "500",
       marginLeft: "7px"
     }
   }, anchor.name, " ", anchor.abbr)), /*#__PURE__*/React.createElement("div", {
     style: {
-      fontSize: "11px",
+      fontSize: "14px",
       color: "#94A3B8",
       marginBottom: "7px"
     }
@@ -718,7 +801,7 @@ function App() {
     style: {
       padding: "3px 8px",
       borderRadius: "5px",
-      fontSize: "10px",
+      fontSize: "13px",
       fontWeight: "700",
       background: r.hex + "22",
       border: `1px solid ${r.hex}55`,
@@ -755,8 +838,8 @@ function App() {
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: {
-      fontSize: "10px",
-      color: "#64748B",
+      fontSize: "13px",
+      color: "#94A3B8",
       fontWeight: "700",
       letterSpacing: ".1em",
       textTransform: "uppercase"
@@ -773,31 +856,54 @@ function App() {
     value: r.id
   }, r.flag, " ", r.name, " \xB7 ", r.abbr, " \xB7 UTC", r.utcOff >= 0 ? "+" : "", r.utcOff)))), /*#__PURE__*/React.createElement("div", {
     style: {
-      fontSize: "26px",
+      fontSize: "34px",
       fontWeight: "800",
       color: anchor.hex,
       lineHeight: 1,
       fontVariantNumeric: "tabular-nums",
       marginTop: "2px"
     }
-  }, fmt(aHour))), /*#__PURE__*/React.createElement("div", {
+  }, liveMode ? fmtSec(aHour) : fmt(aHour))), /*#__PURE__*/React.createElement("div", {
+    style: {
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "flex-end",
+      gap: "6px"
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: () => setLiveMode(v => !v),
+    style: {
+      padding: "8px 18px",
+      borderRadius: "9px",
+      fontSize: "18px",
+      fontWeight: "800",
+      cursor: "pointer",
+      whiteSpace: "nowrap",
+      letterSpacing: ".05em",
+      background: liveMode ? "#14532D" : "#1E293B",
+      color: liveMode ? "#4ADE80" : "#94A3B8",
+      border: `2px solid ${liveMode ? "#22C55E" : "#475569"}`,
+      boxShadow: liveMode ? "0 0 14px #4ADE8066" : "0 0 0 1px #33415544"
+    }
+  }, liveMode ? "● LIVE" : "◷ NOW"), /*#__PURE__*/React.createElement("div", {
     style: {
       padding: "5px 13px",
       borderRadius: "999px",
-      fontSize: "12px",
+      fontSize: "16px",
       fontWeight: "700",
       background: "#0F172A",
       color: sc,
       border: `1px solid ${sc}44`,
       whiteSpace: "nowrap"
     }
-  }, openCnt, "/", totalAvail, " OPEN")), /*#__PURE__*/React.createElement("input", {
+  }, openCnt, "/", totalAvail, " OPEN"))), /*#__PURE__*/React.createElement("input", {
     type: "range",
     min: 0,
     max: 23.5,
     step: 0.5,
     value: aHour,
     onChange: e => {
+      setLiveMode(false);
       setAHour(Number(e.target.value));
       setBest(null);
     },
@@ -816,8 +922,9 @@ function App() {
   }, TICKS.map((t, i) => /*#__PURE__*/React.createElement("span", {
     key: i,
     style: {
-      fontSize: "9px",
-      color: "#334155"
+      fontSize: "12px",
+      color: "#64748B",
+      fontWeight: "600"
     }
   }, tl(t))))), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -829,8 +936,8 @@ function App() {
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      fontSize: "10px",
-      color: "#64748B",
+      fontSize: "13px",
+      color: "#94A3B8",
       fontWeight: "700",
       letterSpacing: ".1em",
       textTransform: "uppercase",
@@ -872,8 +979,9 @@ function App() {
   }, TICKS.map((t, i) => /*#__PURE__*/React.createElement("span", {
     key: i,
     style: {
-      fontSize: "9px",
-      color: "#1E2D40"
+      fontSize: "12px",
+      color: "#64748B",
+      fontWeight: "600"
     }
   }, tl(t))))), /*#__PURE__*/React.createElement("div", null, activeRegions.map(r => {
     const {
@@ -910,16 +1018,16 @@ function App() {
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: {
-      fontSize: "11px",
-      color: "#64748B",
+      fontSize: "14px",
+      color: "#94A3B8",
       fontWeight: "700",
       letterSpacing: ".1em",
       textTransform: "uppercase"
     }
   }, "\uFF0B Manage Regions (", activeIds.size, " active)"), /*#__PURE__*/React.createElement("span", {
     style: {
-      color: "#475569",
-      fontSize: "13px"
+      color: "#94A3B8",
+      fontSize: "17px"
     }
   }, showAdd ? "▲" : "▼")), showAdd && /*#__PURE__*/React.createElement("div", {
     style: {
@@ -939,11 +1047,11 @@ function App() {
       style: {
         padding: "4px 10px",
         borderRadius: "7px",
-        fontSize: "11px",
+        fontSize: "14px",
         fontWeight: "600",
         cursor: isAnchor ? "not-allowed" : "pointer",
         background: on ? r.hex + "22" : "#1E293B",
-        color: on ? r.hex : "#475569",
+        color: on ? r.hex : "#94A3B8",
         border: `1px solid ${on ? r.hex + "55" : "#334155"}`,
         opacity: isAnchor ? 0.7 : 1
       }
@@ -951,8 +1059,9 @@ function App() {
   }))), /*#__PURE__*/React.createElement("div", {
     style: {
       textAlign: "center",
-      fontSize: "10px",
-      color: "#1E2D40"
+      fontSize: "13px",
+      color: "#64748B",
+      fontWeight: "500"
     }
   }, "CDT UTC\u22125 \xB7 BST UTC+1 \xB7 CEST UTC+2 \xB7 IST UTC+5:30 \xB7 CST UTC+8 \xB7 May 2026")));
 }
